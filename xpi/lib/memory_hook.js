@@ -3,7 +3,8 @@
  */
 /* SKAI_ Memory for the sidebar chats: what other SKAI apps know goes into the prompt, and a short record of
  * each exchange is kept in this add-on's own notes (plugins/sk_mail/). Every failure is swallowed: without the
- * memory (not installed, no permission to write) the chats work exactly as before. */
+ * memory (not installed, no permission to write) the chats work exactly as before; a failed write is logged once
+ * per reason with its fix (console.warn). */
 "use strict";
 
 const SKAI_MEMORY_APP = "sk_mail";
@@ -62,9 +63,26 @@ async function skaiMemoryRemember(kind, question, reply) {
     await mem.remember(`${kind} ${new Date().toISOString().slice(0, 10)}`,
       `**Q:** ${question.slice(0, 600)}\n\n**A:** ${reply.slice(0, 900)}`);
   } catch (e) {
-    if (!skaiMemoryWarned.has("write")) {
-      skaiMemoryWarned.add("write");
-      console.info("SKAI_ Memory not written:", e);
+    const why = skaiMemoryExplain(e);
+    if (!skaiMemoryWarned.has(why)) {   // once per reason, not once per turn
+      skaiMemoryWarned.add(why);
+      console.warn("SKAI_ Memory not written by sk_mail:", why);
     }
   }
+}
+
+/** Why the write failed and how to fix it (the same words as skai_memory_bridge.explain_write_error). */
+function skaiMemoryExplain(e) {
+  const msg = String((e && e.message) || e || "").trim();
+  if (/password is required|a terminal is required|not allowed/i.test(msg)) {
+    return "this user is not in the group 'skai', or joined it after logging in. Fix: sudo usermod -aG skai $USER, " +
+      "then log out and log back in (skai-memory check in a terminal says which)";
+  }
+  if (/sudo/.test(msg) && /not found|No such file|NS_ERROR_FILE/i.test(msg)) {
+    return "sudo is not installed. Fix: as root, apt install sudo";
+  }
+  if (/^refused/.test(msg)) {
+    return `the write helper refused the note (${msg}): please report it as a bug of sk_mail`;
+  }
+  return msg || "unknown error";
 }
