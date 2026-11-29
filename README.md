@@ -1,4 +1,4 @@
-# sk_mail — SKAI for Thunderbird
+# sk_mail: SKAI for Thunderbird
 
 A Thunderbird add-on of [Skorpion OS](https://github.com/Endrx2008/skorpion_os): **SKAI** in a sidebar on
 the right, for mail and for the calendar. *Italiano: [README.it.md](README.it.md).*
