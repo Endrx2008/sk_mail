@@ -3,6 +3,13 @@
 Un componente aggiuntivo di Thunderbird per [Skorpion OS](https://github.com/Endrx2008/skorpion_os):
 **SKAI** in una barra laterale a destra, per la posta e per il calendario. *English: [README.md](README.md).*
 
+## Versioni in Skorpion OS
+
+Skorpion OS include questo componente aggiuntivo, ma ogni ISO contiene la versione pronta nel momento in cui è stata creata,
+quindi quella di questo repository può essere più recente. Gli aggiornamenti arrivano in Skorpion OS con
+la versione successiva; puoi anche installare tu l'ultima release in qualsiasi momento, come spiegato
+qui sotto.
+
 ## Installazione
 
 Scarica `skai-thunderbird.xpi` dall'[ultima release](https://github.com/Endrx2008/sk_mail/releases/latest),
