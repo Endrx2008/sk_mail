@@ -60,7 +60,7 @@ document.addEventListener("keydown", (e) => {
   }
 }, true);
 
-// The "AI unavailable" popup is only for "no Ollama / no model at all";
+// The "AI unavailable" popup is for "no Ollama / no model at all" and for the AI turned off in SKAI Manager;
 // every other failure says what really happened.
 function aiErrorText(error) {
   const kind = error instanceof OllamaError ? error.kind : "bug";
@@ -69,9 +69,8 @@ function aiErrorText(error) {
       return [AI_UNAVAILABLE_TITLE, AI_UNAVAILABLE_MESSAGE];
     case "model_missing":
       return ["Model not installed",
-        `The model "${error.detail}" chosen in the SKAI settings is not installed.\n` +
-        "Open the settings (gear button) and pick an installed model, or leave the " +
-        "model empty to use the installed one with the most parameters."];
+        `Ollama says the model "${error.detail}" is not installed.\n` +
+        "The model is chosen in SKAI Manager: open it and pick an installed model."];
     case "timeout":
       return ["SKAI is taking too long",
         "The model sent nothing for 10 minutes, so SKAI stopped waiting.\n" +
@@ -133,12 +132,16 @@ function setTab(tab) {
 $("settings").addEventListener("click", () => browser.runtime.openOptionsPage());
 
 async function refreshModelLine() {
-  const { model, automatic } = await skaiResolve();
-  $("model-line").textContent = model
-    ? `Model: ${model}${automatic ? " (automatic: most parameters)" : ""}`
-    : "Model: none available";
+  const { model, enabled } = await skaiResolve();
+  $("model-line").textContent = !enabled
+    ? "SKAI is turned off in SKAI Manager"
+    : model
+      ? `Model: ${model}`
+      : "Model: none available";
 }
 browser.storage.onChanged.addListener(() => refreshModelLine());
+// SKAI Manager's choices are read from a file: look again when the user comes back to Thunderbird
+window.addEventListener("focus", () => refreshModelLine());
 
 /* ------------------------------------------------------ mail assistant */
 

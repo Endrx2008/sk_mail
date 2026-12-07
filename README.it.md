@@ -27,10 +27,11 @@ L'interfaccia del componente è in inglese.
 
 ## SKAI
 
-Il componente parla con Ollama in locale (`http://localhost:11434`) e usa il modello installato con
-più parametri. L'ingranaggio nella barra laterale apre le impostazioni: un altro indirizzo di Ollama o un modello
-fisso. Se Ollama è spento, il modello manca o una risposta impiega più di 10 minuti, un messaggio spiega
-cosa è successo.
+Il componente parla con Ollama in locale (`http://localhost:11434`). Il modello si sceglie in SKAI Manager (il
+componente vi compare come "SKAI for Thunderbird"); senza una scelta, usa il modello di chat installato con più
+parametri. Se l'AI è spenta in SKAI Manager, compare il messaggio "AI unavailable". L'ingranaggio nella barra
+laterale apre le impostazioni: un altro indirizzo di Ollama e il modello in uso adesso. Se Ollama è spento, il
+modello manca o una risposta impiega più di 10 minuti, un messaggio spiega cosa è successo.
 
 Se SKAI_ Memory è installata (arriva con il pacchetto [`sk-notes`](https://github.com/Endrx2008/sk_notes);
 poi `sudo usermod -aG skai <utente>`), quello che sanno le altre app SKAI viene aggiunto al prompt e ogni

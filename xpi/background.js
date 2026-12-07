@@ -37,6 +37,10 @@ browser.browserAction.onClicked.addListener(async (tab) => {
   const visible = !(await browser.skaiSidebar.isVisible(tab.windowId));
   await browser.storage.local.set({ sidebar_visible: visible });
   await applyToAll();
+// List the add-on in SKAI Manager (descriptor file), once per start.
+skaiRegisterApp();
 });
 
 applyToAll();
+// List the add-on in SKAI Manager (descriptor file), once per start.
+skaiRegisterApp();

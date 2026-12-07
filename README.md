@@ -24,9 +24,11 @@ Needs Thunderbird 128 or newer.
 
 ## SKAI
 
-The add-on talks to the local Ollama (`http://localhost:11434`) and uses the installed model with the most parameters. The
-gear in the sidebar opens the settings: another Ollama host, or a fixed model. When Ollama is off, the
-model is missing or an answer takes more than 10 minutes, a message says what happened.
+The add-on talks to the local Ollama (`http://localhost:11434`). The model is chosen in SKAI Manager (the add-on
+lists itself there as "SKAI for Thunderbird"); with no choice there, it uses the installed chat model with the most
+parameters. If the AI is turned off in SKAI Manager, the "AI unavailable" message appears. The gear in the sidebar
+opens the settings: another Ollama host, and the model in use now. When Ollama is off, the model is missing or an
+answer takes more than 10 minutes, a message says what happened.
 
 When SKAI_ Memory is installed (it comes with the [`sk-notes`](https://github.com/Endrx2008/sk_notes)
 package; then `sudo usermod -aG skai <user>`), what the other SKAI apps know is added to the prompt and

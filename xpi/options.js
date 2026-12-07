@@ -4,56 +4,33 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const AUTOMATIC = "";
 
-async function effectiveText(host) {
-  try {
-    const best = skaiPickBest(await skaiListModelsDetailed(host));
-    return best
-      ? `Automatic uses the installed model with the most parameters: ${best}.`
-      : "Ollama has no model installed yet.";
-  } catch (e) {
-    return `Ollama is not reachable at ${host}.`;
-  }
-}
-
-async function fillModels(selected) {
+// The model is chosen only in SKAI Manager: this page shows what would be used now.
+async function showModel() {
   const host = $("host").value.trim() || SKAI_DEFAULT_HOST;
-  const select = $("model");
-  select.textContent = "";
-  const auto = new Option("Automatic (most parameters)", AUTOMATIC);
-  select.append(auto);
-  let names = [];
-  try {
-    names = (await skaiListModelsDetailed(host)).map((m) => m.name).sort();
-  } catch (e) {
-    names = [];
-  }
-  if (selected && !names.includes(selected)) {
-    names.unshift(selected);
-  }
-  for (const name of names) {
-    select.append(new Option(name, name));
-  }
-  select.value = selected || AUTOMATIC;
-  $("effective").textContent = await effectiveText(host);
+  const { model, enabled } = await skaiResolve(host); // the host typed here counts at once, unsaved
+  $("effective").textContent = !enabled
+    ? "SKAI is turned off in SKAI Manager."
+    : model
+      ? `Model: chosen in SKAI Manager. Used now: ${model}.`
+      : `Model: chosen in SKAI Manager. None available: Ollama is not reachable at ${host} or has no chat model installed.`;
 }
 
 async function load() {
   const settings = await skaiSettings();
   $("host").value = settings.ollama_host;
-  await fillModels(settings.ollama_model);
+  await showModel();
 }
 
-$("refresh").addEventListener("click", () => fillModels($("model").value));
-$("host").addEventListener("change", () => fillModels($("model").value));
+$("refresh").addEventListener("click", showModel);
+$("host").addEventListener("change", showModel);
 $("save").addEventListener("click", async () => {
   await browser.storage.local.set({
     ollama_host: $("host").value.trim() || SKAI_DEFAULT_HOST,
-    ollama_model: $("model").value,
   });
   $("status").textContent = "Saved.";
   setTimeout(() => ($("status").textContent = ""), 2000);
+  await showModel();
 });
 
 load();

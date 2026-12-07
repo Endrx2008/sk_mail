@@ -1,0 +1,26 @@
+[
+  {
+    "namespace": "skaiSuite",
+    "functions": [
+      {
+        "name": "readSettings",
+        "type": "function",
+        "description": "Text of ~/.config/skorpion-suite/settings.json (the choices made in SKAI Manager), or an empty string when the file is missing.",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "registerApp",
+        "type": "function",
+        "description": "Writes the descriptor ~/.local/share/skorpion-suite/apps.d/<id>.json so SKAI Manager lists this app. Only written when it changed; never fails.",
+        "async": true,
+        "parameters": [
+          { "name": "id", "type": "string" },
+          { "name": "name", "type": "string" },
+          { "name": "description", "type": "string" },
+          { "name": "models", "type": "array", "items": { "type": "string" } }
+        ]
+      }
+    ]
+  }
+]
