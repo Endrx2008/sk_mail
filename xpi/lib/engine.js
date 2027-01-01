@@ -1,7 +1,7 @@
 /* Copyright (C) 2026 Enrico Miot (EndrX)
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-/* Minimal client for the local Ollama REST API, shared by the sidebar,
+/* Minimal client for the REST API of the local SKAI engine, shared by the sidebar,
  * the options page and the background script.
  *
  * Same behaviour as every SKAI tool:
@@ -21,9 +21,8 @@
 const SKAI_DEFAULT_HOST = "http://localhost:11434";
 const SKAI_MODELS_TIMEOUT = 5000;
 // Generous: on a slow CPU just reading a long email takes minutes, and
-// giving up early shows "AI unavailable" although Ollama is working.
+// giving up early shows "AI unavailable" although the SKAI engine is working.
 const SKAI_CHAT_TIMEOUT = 600000;
-const SKAI_DEFAULTS = { ollama_host: SKAI_DEFAULT_HOST };
 // How this add-on is listed in, and configured by, SKAI Manager.
 const SKAI_APP_ID = "sk_mail";
 const SKAI_APP_NAME = "SKAI for Thunderbird";
@@ -31,16 +30,16 @@ const SKAI_APP_DESCRIPTION = "Mail and calendar: SKAI chat, summaries, replies";
 const SKAI_APP_MODELS = ["chat"];
 
 /* Every failure carries a kind, so the sidebar can show the right message:
- *   unavailable    Ollama cannot be reached, no model is installed, or the AI is
+ *   unavailable    the SKAI engine cannot be reached, no model is installed, or the AI is
  *                  turned off in SKAI Manager
- *   model_missing  Ollama says the model it was asked to use is not installed
- *   timeout        nothing arrived from Ollama for too long
- *   interrupted    the answer stopped half way (Ollama closed or restarted)
- *   server         Ollama answered with an error (e.g. out of memory)
- *   invalid        Ollama's answer could not be read
+ *   model_missing  the SKAI engine says the model it was asked to use is not installed
+ *   timeout        nothing arrived from the SKAI engine for too long
+ *   interrupted    the answer stopped half way (the SKAI engine closed or restarted)
+ *   server         the SKAI engine answered with an error (e.g. out of memory)
+ *   invalid        the SKAI engine's answer could not be read
  *   empty          the model answered with no text
  */
-class OllamaError extends Error {
+class EngineError extends Error {
   constructor(kind, message, detail = "") {
     super(message);
     this.kind = kind;
@@ -60,9 +59,9 @@ async function skaiFetchJson(url, options, timeoutMs) {
     response = await fetch(url, { ...options, signal: controller.signal });
   } catch (e) {
     if (controller.signal.aborted) {
-      throw new OllamaError("timeout", `No answer from ${url} in ${timeoutMs} ms.`);
+      throw new EngineError("timeout", `No answer from ${url} in ${timeoutMs} ms.`);
     }
-    throw new OllamaError("unavailable", `Cannot reach Ollama at ${url}: ${e.message || e}`);
+    throw new EngineError("unavailable", `Cannot reach the SKAI engine at ${url}: ${e.message || e}`);
   } finally {
     clearTimeout(timer);
   }
@@ -70,18 +69,20 @@ async function skaiFetchJson(url, options, timeoutMs) {
   try {
     data = await response.json();
   } catch (e) {
-    throw new OllamaError("invalid", `Invalid reply from Ollama (HTTP ${response.status}).`);
+    throw new EngineError("invalid", `Invalid reply from the SKAI engine (HTTP ${response.status}).`);
   }
   if (!response.ok) {
     const detail = (data && data.error) || `HTTP ${response.status}`;
-    throw new OllamaError("server", `Ollama error: ${detail}`, detail);
+    throw new EngineError("server", `SKAI engine error: ${detail}`, detail);
   }
   return data;
 }
 
 async function skaiSettings() {
-  const stored = await browser.storage.local.get(SKAI_DEFAULTS);
-  return { ...SKAI_DEFAULTS, ...stored };
+  const stored = await browser.storage.local.get(null);
+  // an address saved by an older version, whose key had a longer name, still counts
+  const older = Object.keys(stored).find((k) => k.endsWith("_host"));
+  return { host: stored.host || stored[older] || SKAI_DEFAULT_HOST };
 }
 
 /** Installed models with their details, like list_models_detailed(). */
@@ -182,12 +183,12 @@ async function skaiRegisterApp() {
 /**
  * Host and model to use now: {host, model, enabled}. enabled is false when the
  * AI is turned off in SKAI Manager (then model is ""); model is also "" when
- * Ollama cannot be reached or has no chat model. hostOverride (the options
+ * the SKAI engine cannot be reached or has no chat model. hostOverride (the options
  * page, before saving) replaces the stored host.
  */
 async function skaiResolve(hostOverride = "") {
   const settings = await skaiSettings();
-  const host = hostOverride || settings.ollama_host || SKAI_DEFAULT_HOST;
+  const host = hostOverride || settings.host || SKAI_DEFAULT_HOST;
   const config = skaiAppConfig(await skaiSuiteSettings());
   if (!config.enabled) {
     return { host, model: "", enabled: false };
@@ -203,19 +204,19 @@ async function skaiResolve(hostOverride = "") {
 
 /**
  * Sends a conversation ({role, content} list) and returns the assistant's
- * text. Throws OllamaError (see its kinds above) on any failure.
+ * text. Throws EngineError (see its kinds above) on any failure.
  *
- * The answer is streamed: Ollama sends each piece as soon as it is made, so
+ * The answer is streamed: the SKAI engine sends each piece as soon as it is made, so
  * neither Thunderbird's own 5-minute "no answer yet" limit nor our timeout
  * cut off a slow model. The timeout counts from the last piece received.
  */
 async function skaiChat(messages, { json = false, temperature = null, timeout = SKAI_CHAT_TIMEOUT } = {}) {
   const { host, model, enabled } = await skaiResolve();
   if (!enabled) {
-    throw new OllamaError("unavailable", "The AI is turned off in SKAI Manager.");
+    throw new EngineError("unavailable", "The AI is turned off in SKAI Manager.");
   }
   if (!model) {
-    throw new OllamaError("unavailable", "Ollama not reachable or no model installed.");
+    throw new EngineError("unavailable", "The SKAI engine is not reachable or no model installed.");
   }
   const payload = { model, messages, stream: true };
   if (json) {
@@ -244,9 +245,9 @@ async function skaiChat(messages, { json = false, temperature = null, timeout = 
       });
     } catch (e) {
       if (controller.signal.aborted) {
-        throw new OllamaError("timeout", `Ollama sent nothing for ${timeout / 1000} s.`);
+        throw new EngineError("timeout", `The SKAI engine sent nothing for ${timeout / 1000} s.`);
       }
-      throw new OllamaError("unavailable", `Cannot reach Ollama at ${url}: ${e.message || e}`);
+      throw new EngineError("unavailable", `Cannot reach the SKAI engine at ${url}: ${e.message || e}`);
     }
     if (!response.ok) {
       let detail = "";
@@ -256,11 +257,11 @@ async function skaiChat(messages, { json = false, temperature = null, timeout = 
         // not JSON
       }
       detail = detail || `HTTP ${response.status}`;
-      // Ollama answers 404 "model 'x' not found" for a model that is not installed
+      // The SKAI engine answers 404 "model 'x' not found" for a model that is not installed
       if (response.status === 404 && /model/i.test(detail)) {
-        throw new OllamaError("model_missing", `Model ${model} is not installed.`, model);
+        throw new EngineError("model_missing", `Model ${model} is not installed.`, model);
       }
-      throw new OllamaError("server", `Ollama error: ${detail}`, detail);
+      throw new EngineError("server", `SKAI engine error: ${detail}`, detail);
     }
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -274,10 +275,10 @@ async function skaiChat(messages, { json = false, temperature = null, timeout = 
       try {
         data = JSON.parse(line);
       } catch (e) {
-        throw new OllamaError("invalid", "Invalid reply from Ollama.");
+        throw new EngineError("invalid", "Invalid reply from the SKAI engine.");
       }
       if (data.error) {
-        throw new OllamaError("server", `Ollama error: ${data.error}`, String(data.error));
+        throw new EngineError("server", `SKAI engine error: ${data.error}`, String(data.error));
       }
       content += (data.message && data.message.content) || "";
     };
@@ -287,9 +288,9 @@ async function skaiChat(messages, { json = false, temperature = null, timeout = 
         chunk = await reader.read();
       } catch (e) {
         if (controller.signal.aborted) {
-          throw new OllamaError("timeout", `Ollama sent nothing for ${timeout / 1000} s.`);
+          throw new EngineError("timeout", `The SKAI engine sent nothing for ${timeout / 1000} s.`);
         }
-        throw new OllamaError("interrupted", `Ollama stopped answering: ${e.message || e}`);
+        throw new EngineError("interrupted", `The SKAI engine stopped answering: ${e.message || e}`);
       }
       if (chunk.done) {
         break;
@@ -306,7 +307,7 @@ async function skaiChat(messages, { json = false, temperature = null, timeout = 
   }
   content = content.trim();
   if (!content) {
-    throw new OllamaError("empty", "Ollama returned an empty reply.");
+    throw new EngineError("empty", "The SKAI engine returned an empty reply.");
   }
   return content;
 }

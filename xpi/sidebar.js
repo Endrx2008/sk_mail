@@ -60,16 +60,16 @@ document.addEventListener("keydown", (e) => {
   }
 }, true);
 
-// The "AI unavailable" popup is for "no Ollama / no model at all" and for the AI turned off in SKAI Manager;
+// The "AI unavailable" popup is for "no SKAI engine / no model at all" and for the AI turned off in SKAI Manager;
 // every other failure says what really happened.
 function aiErrorText(error) {
-  const kind = error instanceof OllamaError ? error.kind : "bug";
+  const kind = error instanceof EngineError ? error.kind : "bug";
   switch (kind) {
     case "unavailable":
       return [AI_UNAVAILABLE_TITLE, AI_UNAVAILABLE_MESSAGE];
     case "model_missing":
       return ["Model not installed",
-        `Ollama says the model "${error.detail}" is not installed.\n` +
+        `The SKAI engine says the model "${error.detail}" is not installed.\n` +
         "The model is chosen in SKAI Manager: open it and pick an installed model."];
     case "timeout":
       return ["SKAI is taking too long",
@@ -78,14 +78,14 @@ function aiErrorText(error) {
         "or a smaller model."];
     case "interrupted":
       return ["Answer interrupted",
-        "Ollama stopped in the middle of the answer (it may have been closed or " +
+        "The SKAI engine stopped in the middle of the answer (it may have been closed or " +
         "restarted). Try again."];
     case "server":
-      return ["Ollama error",
-        `Ollama could not answer:\n${error.detail || error.message}\n\n` +
+      return ["SKAI engine error",
+        `The SKAI engine could not answer:\n${error.detail || error.message}\n\n` +
         "If it says it is out of memory, close some programs or use a smaller model."];
     case "invalid":
-      return ["Unreadable answer", "Ollama sent an answer SKAI cannot read. Try again."];
+      return ["Unreadable answer", "The SKAI engine sent an answer SKAI cannot read. Try again."];
     case "empty":
       return ["Empty answer", "The model gave an empty answer. Try again, maybe with different words."];
     default:
@@ -729,7 +729,7 @@ async function sendCalendarMessage() {
     skaiMemoryRemember("calendar", text, applied.length ? outcome : `${outcome} ${reply}`);
   } catch (e) {
     pending.remove();
-    if (e instanceof OllamaError) {
+    if (e instanceof EngineError) {
       await showAiError(e);
     } else {
       addCalBubble(`Calendar error: ${e.message || e}`, false);

@@ -13,12 +13,12 @@ async function showModel() {
     ? "SKAI is turned off in SKAI Manager."
     : model
       ? `Model: chosen in SKAI Manager. Used now: ${model}.`
-      : `Model: chosen in SKAI Manager. None available: Ollama is not reachable at ${host} or has no chat model installed.`;
+      : `Model: chosen in SKAI Manager. None available: the SKAI engine is not reachable at ${host} or has no chat model installed.`;
 }
 
 async function load() {
   const settings = await skaiSettings();
-  $("host").value = settings.ollama_host;
+  $("host").value = settings.host;
   await showModel();
 }
 
@@ -26,7 +26,7 @@ $("refresh").addEventListener("click", showModel);
 $("host").addEventListener("change", showModel);
 $("save").addEventListener("click", async () => {
   await browser.storage.local.set({
-    ollama_host: $("host").value.trim() || SKAI_DEFAULT_HOST,
+    host: $("host").value.trim() || SKAI_DEFAULT_HOST,
   });
   $("status").textContent = "Saved.";
   setTimeout(() => ($("status").textContent = ""), 2000);
