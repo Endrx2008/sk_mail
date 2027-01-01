@@ -11,7 +11,13 @@ can also install the latest release yourself at any time, as described below.
 
 ## Install
 
-Download `skai-thunderbird.xpi` from the [latest release](https://github.com/Endrx2008/sk_mail/releases/latest),
+Download `sk-mail_<version>_all.deb` from the [latest release](https://github.com/Endrx2008/sk_mail/releases/latest), then:
+
+```sh
+sudo apt install ./sk-mail_*_all.deb
+```
+
+Thunderbird finds the add-on at its next start, for every user. Elsewhere, download `skai-thunderbird.xpi` from the [latest release](https://github.com/Endrx2008/sk_mail/releases/latest),
 then in Thunderbird open **Add-ons and Themes → gear icon → Install Add-on From File** and select it.
 Needs Thunderbird 128 or newer.
 
@@ -38,6 +44,7 @@ each exchange is recorded in the add-on's own notes (`plugins/sk_mail`). Without
 
 ```sh
 python3 tools/build_xpi.py          # → dist/skai-thunderbird.xpi
+sh tools/build_deb.sh               # → dist/sk-mail_<version>_all.deb
 ```
 
 `xpi/lib/skai_memory.js` is generated from `skai_memory/skai_memory.js` of sk_notes:

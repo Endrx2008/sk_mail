@@ -12,7 +12,13 @@ qui sotto.
 
 ## Installazione
 
-Scarica `skai-thunderbird.xpi` dall'[ultima release](https://github.com/Endrx2008/sk_mail/releases/latest),
+Scarica `sk-mail_<versione>_all.deb` dall'[ultima release](https://github.com/Endrx2008/sk_mail/releases/latest), poi:
+
+```sh
+sudo apt install ./sk-mail_*_all.deb
+```
+
+Thunderbird trova il componente al prossimo avvio, per ogni utente. Altrove, scarica `skai-thunderbird.xpi` dall'[ultima release](https://github.com/Endrx2008/sk_mail/releases/latest),
 poi in Thunderbird apri **Componenti aggiuntivi e temi → icona a ingranaggio → Installa componente
 aggiuntivo da file** e selezionalo. Serve Thunderbird 128 o successivo.
 
@@ -41,6 +47,7 @@ scambio viene registrato nelle note del componente (`plugins/sk_mail`). Senza, n
 
 ```sh
 python3 tools/build_xpi.py          # → dist/skai-thunderbird.xpi
+sh tools/build_deb.sh               # → dist/sk-mail_<versione>_all.deb
 ```
 
 `xpi/lib/skai_memory.js` è generato da `skai_memory/skai_memory.js` di sk_notes:
